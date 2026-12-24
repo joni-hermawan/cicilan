@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Cicilan Xpander Cross</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2f8;--card:#fff;--ink:#14213d;--mute:#5d6a85;--line:#dbe2ee;--blue:#1f4e9c;--road:#2b3345;--yellow:#ffc43d;--ok:#17875a;--bad:#c93c3c}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1526;--card:#17213a;--ink:#eef2fb;--mute:#9aa7c4;--line:#2a3656;--blue:#7aa7f5;--road:#080d19;--ok:#43c78f;--bad:#ff7b7b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:20px 14px 48px}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.05rem;margin:28px 0 10px}
+p{margin:0}.mute{color:var(--mute);font-size:.85rem}
+.hero{background:var(--road);color:#fff;border-radius:22px;padding:20px;margin-top:16px}
+.hero .mute{color:#b8c2da}
+.big{font-size:clamp(1.8rem,8vw,2.8rem);font-weight:800;font-variant-numeric:tabular-nums}
+.road{position:relative;height:44px;margin:34px 0 8px;background:#475069;border-radius:8px}
+.road::before{content:"";position:absolute;left:10px;right:10px;top:21px;border-top:3px dashed #ffffff66}
+.done{position:absolute;inset:0 auto 0 0;background:var(--yellow);opacity:.35;border-radius:8px;transition:width .5s}
+.car{position:absolute;top:-22px;font-size:30px;transition:left .5s;transform:scaleX(-1)}
+.row{display:flex;justify-content:space-between;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.box b{display:block;font-size:1.1rem}
+input,button,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+button,.btn{cursor:pointer;font-weight:600}
+.on{background:var(--blue);color:var(--card);border-color:var(--blue)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ul{list-style:none;padding:0;margin:10px 0}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+li.paid{border-left-color:var(--ok)}li.late{border-left-color:var(--bad)}li.next{border-left-color:var(--yellow)}
+li input[type=checkbox]{width:26px;height:26px;accent-color:var(--ok);flex:none}
+.info{flex:1;min-width:140px}.st{font-weight:600;font-size:.85rem}
+.paid .st{color:var(--ok)}.late .st{color:var(--bad)}
+.extra{display:flex;gap:8px;width:100%}.extra input{min-width:0;font-size:.85rem}.extra input[type=text]{flex:1}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Mitsubishi Xpander Cross 1.5 AT</h1>
+<p class="mute">Tahun 2023, BFI Finance, tenor 35 bulan</p>
+
+<section class="hero">
+  <p class="mute">Sisa cicilan yang harus dibayar</p>
+  <p class="big" id="sisa"></p>
+  <div class="road" role="img" aria-label="Progres menuju lunas" id="road"><div class="done" id="done"></div><span class="car" id="car">🚗</span></div>
+  <div class="row"><span id="prog"></span><span>🏁 Lunas</span></div>
+</section>
+
+<div class="stats">
+  <div class="box"><span class="mute">Cicilan per bulan</span><b>Rp5.464.500</b></div>
+  <div class="box"><span class="mute">Sudah dibayar</span><b id="bayar"></b></div>
+  <div class="box"><span class="mute">Jatuh tempo berikutnya</span><b id="due"></b><span class="mute" id="count"></span></div>
+  <div class="box"><span class="mute">Perkiraan lunas</span><b id="end"></b></div>
+  <div class="box"><span class="mute">Total 35 cicilan</span><b id="total"></b></div>
+  <div class="box"><span class="mute">Total pinjaman</span><b>Rp141.092.000</b><span class="mute">Selisih Rp50.165.500</span></div>
+  <div class="box"><span class="mute">Harga OTR</span><b>Rp260.000.000</b></div>
+  <div class="box"><span class="mute">Supplier</span><p>Berkat Mobilindo, Bursa WTC Mangga Dua</p></div>
+</div>
+
+<h2>Checklist pembayaran</h2>
+<div class="tools">
+  <label>Jatuh tempo pertama <input type="date" id="start"></label>
+</div>
+<div class="tools" style="margin-top:8px">
+  <button data-f="all" class="on">Semua</button>
+  <button data-f="open">Belum dibayar</button>
+  <button data-f="paid">Lunas</button>
+</div>
+<ul id="list"></ul>
+
+<h2>Sinkronisasi GitHub</h2>
+<p class="mute" id="sync" role="status">Belum terhubung.</p>
+<div class="tools" style="margin-top:8px">
+  <input id="owner" placeholder="Username GitHub" autocapitalize="off" autocomplete="off">
+  <input id="repo" placeholder="Repo data (private)" autocapitalize="off" autocomplete="off">
+  <input id="token" type="password" placeholder="Token" autocomplete="off">
+  <button id="connect">Hubungkan</button>
+  <button id="now">Sinkronkan sekarang</button>
+  <button id="off">Putuskan</button>
+</div>
+
+<h2>Cadangan data</h2>
+<p class="mute">Salinan manual, untuk berjaga-jaga.</p>
+<div class="tools" style="margin-top:8px">
+  <button id="exp">Unduh cadangan</button>
+  <label class="btn">Pulihkan cadangan <input type="file" id="imp" accept=".json" hidden></label>
+</div>
+<p class="mute" id="msg" role="status"></p>
+</main>
+<script>
+const N=35,AMT=5464500,KEY="cicilan-xpander";
+const $=id=>document.getElementById(id);
+const rp=n=>"Rp"+n.toLocaleString("id-ID");
+const tgl=d=>d.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+let S={start:"2027-01-18",pay:{},t:{}},filter="all";
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const stamp=k=>{S.t=S.t||{};S.t[k]=Date.now()};
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$("msg").textContent="Data gagal disimpan di browser ini."}}
+function save(){store();clearTimeout(timer);timer=setTimeout(sync,1500)}
+if(!S.start)S.start="2027-01-18";
+const CFG=KEY+"-github";
+let cfg=null,timer,busy=false,again=false;
+try{cfg=JSON.parse(localStorage.getItem(CFG))}catch(e){}
+const KEYS=["start",...Array(N).keys()];
+const at=(d,k)=>(d.t||{})[k]??((k==="start"?d.start:d.pay[k])?0:-1);
+function merge(a,b){
+  const m={start:a.start,pay:{},t:{}};
+  for(const k of KEYS){
+    const w=at(b,k)>at(a,k)?b:a,t=at(w,k);
+    if(t<0)continue;
+    m.t[k]=t;
+    if(k==="start")m.start=w.start;else if(w.pay[k])m.pay[k]=w.pay[k];
+  }
+  return m;
+}
+const canon=d=>JSON.stringify(KEYS.map(k=>{const v=k==="start"?d.start:d.pay[k];return [at(d,k),v?(k==="start"?v:[v.date,v.note]):null]}));
+const api=(path,opt={})=>fetch("https://api.github.com/repos/"+encodeURIComponent(cfg.owner)+"/"+encodeURIComponent(cfg.repo)+path,{...opt,cache:"no-store",headers:{Authorization:"Bearer "+cfg.token,Accept:"application/vnd.github+json"}});
+const enc=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+async function sync(){
+  if(!cfg)return;
+  if(busy){again=true;return}
+  busy=true;$("sync").textContent="Menyinkronkan...";
+  try{
+    const repo=await api("");
+    if(!repo.ok)throw new Error(repo.status===401?"Token salah atau kedaluwarsa.":"Repo tidak bisa diakses ("+repo.status+").");
+    if(!(await repo.json()).private)throw new Error("Repo data masih public. Ubah ke private dulu.");
+    for(let n=0;;n++){
+      const g=await api("/contents/data.json");
+      let remote=null,sha;
+      if(g.ok){const j=await g.json();sha=j.sha;remote=JSON.parse(dec(j.content))}
+      else if(g.status!==404)throw new Error("Gagal membaca data ("+g.status+").");
+      if(remote){
+        const m=merge(S,remote);
+        if(canon(m)!==canon(S)){S=m;store();render()}
+        if(canon(m)===canon(remote))break;
+      }
+      const p=await api("/contents/data.json",{method:"PUT",body:JSON.stringify({message:"Update cicilan",content:enc(JSON.stringify(S)),sha})});
+      if(p.ok)break;
+      if(n>1||(p.status!==409&&p.status!==422))throw new Error("Gagal menyimpan ("+p.status+"). Cek izin Contents: Read and write.");
+    }
+    $("sync").textContent="Tersinkron "+new Date().toLocaleTimeString("id-ID");
+  }catch(e){$("sync").textContent="Belum tersinkron. "+(e instanceof TypeError?"Cek koneksi internet.":e.message)}
+  busy=false;
+  if(again){again=false;sync()}
+}
+function dueDate(i){
+  if(!S.start)return null;
+  const [y,m,d]=S.start.split("-").map(Number);
+  const last=new Date(y,m-1+i+1,0).getDate();
+  return new Date(y,m-1+i,Math.min(d,last));
+}
+function render(){
+  const paid=Object.keys(S.pay).length;
+  $("sisa").textContent=rp((N-paid)*AMT);
+  $("bayar").textContent=rp(paid*AMT);
+  $("total").textContent=rp(N*AMT);
+  const pct=paid/N*100;
+  $("done").style.width=pct+"%";
+  $("car").style.left="calc("+pct+"% - "+(pct*.34)+"px)";
+  $("prog").textContent=paid+" dari "+N+" bulan ("+Math.round(pct)+"%)";
+  let next=-1;for(let i=0;i<N;i++)if(!S.pay[i]){next=i;break}
+  const nd=next>=0?dueDate(next):null;
+  $("due").textContent=next<0?"Lunas 🎉":nd?tgl(nd):"Isi tanggal di bawah";
+  const h=nd?Math.round((nd-today())/864e5):null;
+  $("count").textContent=h===null?"":h<0?"Terlambat "+(-h)+" hari":h===0?"Hari ini":h+" hari lagi";
+  $("end").textContent=S.start?tgl(dueDate(N-1)):"-";
+  $("start").value=S.start;
+  const ul=$("list");ul.textContent="";
+  for(let i=0;i<N;i++){
+    const p=S.pay[i],d=dueDate(i);
+    if(filter==="open"&&p||filter==="paid"&&!p)continue;
+    const late=!p&&d&&d<today();
+    const li=document.createElement("li");
+    li.className=p?"paid":late?"late":i===next?"next":"";
+    li.innerHTML=`<input type="checkbox" id="c${i}" ${p?"checked":""}><label class="info" for="c${i}"><b>Angsuran ke-${i+1}</b><br><span class="mute">${d?"Jatuh tempo "+tgl(d):"Tanggal belum diatur"}</span></label><span class="st">${p?"Lunas":late?"Terlambat":i===next?"Berikutnya":"Belum"}</span>`;
+    li.querySelector("input").onchange=e=>{
+      if(e.target.checked)S.pay[i]={date:iso(today()),note:""};
+      else if(S.pay[i].note&&!e.target.dataset.sure){e.target.checked=true;e.target.dataset.sure=1;$("msg").textContent="";li.querySelector(".st").textContent="Ketuk lagi untuk batalkan";return}
+      else delete S.pay[i];
+      stamp(i);save();render();
+    };
+    if(p){
+      const x=document.createElement("div");x.className="extra";
+      x.innerHTML=`<input type="date" aria-label="Tanggal bayar"><input type="text" aria-label="Catatan" placeholder="Catatan, mis. transfer m-banking">`;
+      const [a,b]=x.children;a.value=p.date;b.value=p.note;
+      a.onchange=()=>{p.date=a.value;stamp(i);save()};
+      b.oninput=()=>{p.note=b.value;stamp(i);save()};
+      li.append(x);
+    }
+    ul.append(li);
+  }
+}
+$("start").onchange=e=>{S.start=e.target.value;stamp("start");save();render()};
+document.querySelectorAll("[data-f]").forEach(btn=>btn.onclick=()=>{
+  filter=btn.dataset.f;
+  document.querySelectorAll("[data-f]").forEach(x=>x.classList.toggle("on",x===btn));
+  render();
+});
+$("exp").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));
+  a.download="cadangan-cicilan-"+iso(today())+".json";a.click();
+};
+$("imp").onchange=async e=>{
+  try{
+    const d=JSON.parse(await e.target.files[0].text());
+    if(!d.pay||typeof d.start!=="string")throw 0;
+    S=d;KEYS.forEach(stamp);save();render();$("msg").textContent="Cadangan dipulihkan.";
+  }catch(x){$("msg").textContent="File tidak dikenali. Pilih file cadangan-cicilan .json."}
+  e.target.value="";
+};
+$("connect").onclick=()=>{
+  const c={owner:$("owner").value.trim(),repo:$("repo").value.trim(),token:$("token").value.trim()};
+  if(!c.owner||!c.repo||!c.token){$("sync").textContent="Isi username, repo, dan token.";return}
+  cfg=c;try{localStorage.setItem(CFG,JSON.stringify(c))}catch(e){}
+  $("token").value="";sync();
+};
+$("now").onclick=()=>cfg?sync():$("sync").textContent="Hubungkan dulu.";
+$("off").onclick=()=>{cfg=null;try{localStorage.removeItem(CFG)}catch(e){}$("token").value="";$("sync").textContent="Sambungan diputus di browser ini."};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+if(cfg){$("owner").value=cfg.owner;$("repo").value=cfg.repo}
+render();sync();
+</script>
+</body>
+</html>
