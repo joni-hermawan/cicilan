@@ -81,7 +81,7 @@ nav .on{color:var(--blue)}
 <script>
 const KEY="cicilan-xpander";
 const D={name:"Mitsubishi Xpander Cross 1.5 AT",year:"2023",lender:"BFI Finance",amt:5464500,n:35,loan:141092000,otr:260000000,supplier:"Berkat Mobilindo, Bursa WTC Mangga Dua"};
-const FIELDS=[["name","Nama kendaraan"],["year","Tahun"],["lender","Leasing"],["amt","Angsuran per bulan (Rp)",1],["n","Tenor (bulan)",1],["loan","Total pinjaman (Rp)",1],["otr","Harga OTR (Rp)",1],["supplier","Supplier"]];
+const FIELDS=[["name","Nama kendaraan"],["year","Tahun mobil"],["lender","Leasing"],["amt","Angsuran per bulan (Rp)",1],["n","Tenor (bulan)",1],["loan","Total pinjaman (Rp)",1],["otr","Harga OTR (Rp)",1],["supplier","Supplier"]];
 const info=()=>({...D,...S.info});
 const $=id=>document.getElementById(id);
 const rp=n=>"Rp"+n.toLocaleString("id-ID");
@@ -153,8 +153,8 @@ function render(){
   let paid=0,next=-1;
   for(let i=0;i<N;i++){if(S.pay[i])paid++;else if(next<0)next=i}
   const pct=Math.round(paid/N*100);
-  $("name").textContent=c.name;
-  $("sub").textContent=c.year+" · "+c.lender+" · "+N+" bulan";
+  $("name").textContent=c.name+(c.year?" ("+c.year+")":"");
+  $("sub").textContent=c.lender+" · Tenor "+N+" bulan";
   $("ring").style.setProperty("--p",paid/N*100+"%");
   $("pct").textContent=pct+"%";
   $("prog").textContent=paid+" / "+N+" bulan";
