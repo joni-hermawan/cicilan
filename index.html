@@ -43,6 +43,10 @@ label.f input{display:block;width:100%;margin-top:4px}
 .paid .st{color:var(--ok)}.late .st{color:var(--bad)}.next .st{color:var(--warn)}
 .item button{border:0;padding:4px;background:none}
 .extra{grid-column:1/-1;display:grid;gap:8px}
+.item .proof{grid-column:2/-1;justify-self:start;border:1px solid var(--line);padding:6px 10px;font-size:.8rem}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:448px;margin:auto;background:#14213d;color:#fff;padding:12px 14px;border-radius:12px;z-index:3}
+#viewer{position:fixed;inset:0;background:#000e;z-index:4;display:flex;flex-direction:column;gap:10px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+#viewer img{flex:1;min-height:0;object-fit:contain;width:100%}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;max-width:160px;border:0;background:none;color:var(--mute);font-size:.75rem;padding:4px}
 nav button i{display:block;font-style:normal;font-size:1.3rem}
@@ -55,7 +59,7 @@ nav .on{color:var(--blue)}
 <main>
 <section data-page="home">
   <div class="hero"><div class="ring" id="ring"><div><b id="pct"></b><span id="prog"></span></div></div><p>Sisa cicilan</p><p class="big" id="sisa"></p></div>
-  <div class="card"><p class="mute">Jatuh tempo berikutnya</p><p class="big" id="due"></p><p class="mute" id="count"></p><button class="pri" id="paynext">Tandai sudah dibayar</button></div>
+  <div class="card"><p class="mute">Jatuh tempo berikutnya</p><p class="big" id="due"></p><p class="mute" id="count"></p><button class="pri" id="paynext">📎 Upload bukti bayar</button></div>
   <div class="card" id="summary"></div>
 </section>
 <section data-page="list" hidden>
@@ -77,6 +81,9 @@ nav .on{color:var(--blue)}
   <div class="card"><button id="exp">Unduh</button> <label class="btn">Pulihkan<input type="file" id="imp" accept=".json" hidden></label><p class="mute" id="msg" role="status"></p></div>
 </section>
 </main>
+<input type="file" id="proof" accept="image/*" hidden>
+<div id="toast" role="status" hidden></div>
+<div id="viewer" role="dialog" aria-label="Bukti bayar" hidden><img id="vimg" alt="Bukti bayar"><button id="vchange">Ganti bukti</button><button id="vclose">Tutup</button></div>
 <nav><button data-tab="home" class="on"><i>🏠</i>Beranda</button><button data-tab="list"><i>✅</i>Cicilan</button><button data-tab="set"><i>⚙️</i>Atur</button></nav>
 <script>
 const KEY="cicilan-xpander";
@@ -108,7 +115,7 @@ function merge(a,b){
   }
   return m;
 }
-const canon=d=>JSON.stringify(KEYS.map(k=>{const v=k==="start"?d.start:k==="info"?d.info:d.pay[k];return [at(d,k),v?(k==="start"||k==="info"?v:[v.date,v.note]):null]}));
+const canon=d=>JSON.stringify(KEYS.map(k=>{const v=k==="start"?d.start:k==="info"?d.info:d.pay[k];return [at(d,k),v?(k==="start"||k==="info"?v:[v.date,v.note,v.proof]):null]}));
 const api=(path,opt={})=>fetch("https://api.github.com/repos/"+encodeURIComponent(cfg.owner)+"/"+encodeURIComponent(cfg.repo)+path,{...opt,cache:"no-store",headers:{Authorization:"Bearer "+cfg.token,Accept:"application/vnd.github+json"}});
 const enc=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t)));
 const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),c=>c.charCodeAt(0)));
@@ -148,6 +155,54 @@ function toggle(i){
   if(S.pay[i])delete S.pay[i];else S.pay[i]={date:iso(today()),note:""};
   sure=null;stamp(i);save();render();
 }
+let target=null,uploading=false,toastTimer;
+function toast(t){const x=$("toast");x.textContent=t;x.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>x.hidden=true,5000)}
+function pick(i){
+  if(uploading)return toast("Tunggu, masih mengunggah.");
+  if(!cfg){show("set");return toast("Hubungkan GitHub dulu untuk upload bukti.")}
+  target=i;$("proof").value="";$("proof").click();
+}
+function compress(file){
+  return new Promise((ok,fail)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");
+      c.width=img.width*k;c.height=img.height*k;
+      const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);ok(c.toDataURL("image/jpeg",.7).split(",")[1]);
+    };
+    img.onerror=()=>fail(new Error("Foto tidak bisa dibaca."));
+    img.src=url;
+  });
+}
+$("proof").onchange=async()=>{
+  const file=$("proof").files[0],i=target;
+  if(!file)return;
+  uploading=true;toast("Mengunggah bukti...");
+  try{
+    const content=await compress(file);
+    const repo=await api("");
+    if(!repo.ok||!(await repo.json()).private)throw new Error("Repo data harus bisa diakses dan private.");
+    const path="bukti/angsuran-"+(i+1)+"-"+Date.now()+".jpg";
+    const res=await api("/contents/"+path,{method:"PUT",body:JSON.stringify({message:"Bukti angsuran "+(i+1),content})});
+    if(!res.ok)throw new Error("GitHub menolak ("+res.status+").");
+    S.pay[i]={...(S.pay[i]||{date:iso(today()),note:""}),proof:path};
+    stamp(i);save();render();toast("Bukti tersimpan. Angsuran ke-"+(i+1)+" lunas.");
+  }catch(e){toast("Upload gagal. "+(e instanceof TypeError?"Cek koneksi internet.":e.message))}
+  uploading=false;
+};
+async function view(i){
+  if(!cfg){show("set");return toast("Hubungkan GitHub dulu untuk melihat bukti.")}
+  toast("Memuat bukti...");
+  try{
+    const res=await api("/contents/"+S.pay[i].proof);
+    if(!res.ok)throw new Error("Bukti tidak bisa dibuka ("+res.status+").");
+    $("vimg").src="data:image/jpeg;base64,"+(await res.json()).content.replace(/\s/g,"");
+    $("toast").hidden=true;$("viewer").hidden=false;
+    $("vchange").onclick=()=>{$("viewer").hidden=true;pick(i)};
+  }catch(e){toast(e instanceof TypeError?"Cek koneksi internet.":e.message)}
+}
+$("vclose").onclick=()=>$("viewer").hidden=true;
 function render(){
   const c=info(),N=c.n;
   let paid=0,next=-1;
@@ -163,7 +218,7 @@ function render(){
   $("due").textContent=next<0?"Lunas 🎉":tgl(dueDate(next));
   $("count").textContent=next<0?"":"Angsuran ke-"+(next+1)+" · "+(h<0?"terlambat "+(-h)+" hari":h===0?"hari ini":h+" hari lagi");
   $("paynext").hidden=next<0;
-  $("paynext").onclick=()=>toggle(next);
+  $("paynext").onclick=()=>pick(next);
   $("summary").innerHTML=[["Angsuran per bulan",rp(c.amt)],["Sudah dibayar",rp(paid*c.amt)],["Total "+N+" angsuran",rp(N*c.amt)],["Total pinjaman",rp(c.loan)],["Selisih",rp(N*c.amt-c.loan)],["Harga OTR",rp(c.otr)],["Lunas pada",tgl(dueDate(N-1))],["Supplier",c.supplier]].map(([k,v])=>`<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
   const root=$("list");root.textContent="";
   let year,box;
@@ -179,10 +234,15 @@ function render(){
     row.className="item "+(p?"paid":late?"late":i===next?"next":"");
     row.innerHTML=`<input type="checkbox" ${p?"checked":""} aria-label="Angsuran ke-${i+1}"><div><b>${d.toLocaleDateString("id-ID",{month:"long"})}</b><p class="mute">Ke-${i+1} · ${tgl(d)}</p></div><span class="st">${p?"LUNAS":late?"TERLAMBAT":i===next?"BERIKUTNYA":"BELUM"}</span>${p?'<button aria-label="Detail">✎</button>':"<span></span>"}`;
     row.querySelector("input").onchange=e=>{
-      if(p&&p.note&&sure!==i){sure=i;e.target.checked=true;row.querySelector(".st").textContent="KETUK LAGI";return}
+      if(!p){e.target.checked=false;return pick(i)}
+      if((p.note||p.proof)&&sure!==i){sure=i;e.target.checked=true;row.querySelector(".st").textContent="KETUK LAGI";return}
       toggle(i);
     };
     if(p){
+      const b2=document.createElement("button");b2.className="proof";
+      b2.textContent=p.proof?"🧾 Lihat bukti":"📎 Upload bukti";
+      b2.onclick=()=>p.proof?view(i):pick(i);
+      row.append(b2);
       row.querySelector("button").onclick=()=>{open.has(i)?open.delete(i):open.add(i);render()};
       if(open.has(i)){
         row.insertAdjacentHTML("beforeend",`<div class="extra"><input type="date" aria-label="Tanggal bayar"><input placeholder="Catatan, mis. transfer m-banking" aria-label="Catatan"></div>`);
